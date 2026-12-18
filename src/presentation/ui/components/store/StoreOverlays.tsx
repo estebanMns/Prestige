@@ -1,6 +1,6 @@
 "use client";
 
-import type { PerfumeDTO } from "@/core/application/dto/PerfumeDTO";
+import type { PerfumeSummaryDTO } from "@/core/application/dto/PerfumeDTO";
 import { Toast } from "../common/Toast";
 import { useUi } from "../../state/uiStore";
 import { CartDrawer } from "./cart/CartDrawer";
@@ -9,7 +9,7 @@ import { PerfumeModal } from "./catalog/PerfumeModal";
 import { ChatWidget } from "./chat/ChatWidget";
 
 /** Monta los paneles flotantes de la tienda según el estado de la interfaz. */
-export function StoreOverlays({ perfumes }: { perfumes: PerfumeDTO[] }) {
+export function StoreOverlays({ perfumes }: { perfumes: PerfumeSummaryDTO[] }) {
   const panel = useUi((s) => s.panel);
   return (
     <>

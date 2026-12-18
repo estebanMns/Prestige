@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { PerfumeDTO } from "@/core/application/dto/PerfumeDTO";
+import type { PerfumeSummaryDTO } from "@/core/application/dto/PerfumeDTO";
 import type { AssistantReply } from "@/core/application/use-cases/chat/AskAssistantUseCase";
 import { ArrowIcon, CloseIcon } from "../../common/Icons";
 import { PerfumeImage } from "../../common/PerfumeImage";
@@ -21,7 +21,7 @@ const WELCOME: Message = {
 const SUGGESTIONS = ["¿Cuánto cuesta Sauvage?", "Un árabe dulce para mujer", "¿Qué nicho me recomiendas para la noche?", "¿Qué es un 1.1?"];
 
 /** Asesor virtual flotante. El historial vive solo en la pestaña del cliente. */
-export function ChatWidget({ perfumes }: { perfumes: PerfumeDTO[] }) {
+export function ChatWidget({ perfumes }: { perfumes: PerfumeSummaryDTO[] }) {
   const { panel, open, close, showPerfume } = useUi();
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
   const [input, setInput] = useState("");

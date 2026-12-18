@@ -1,4 +1,4 @@
-import type { PerfumeDTO } from "@/core/application/dto/PerfumeDTO";
+import type { PerfumeSummaryDTO } from "@/core/application/dto/PerfumeDTO";
 
 /**
  * Franja animada con los perfumes destacados (los que el administrador marca como "destacado").
@@ -9,7 +9,7 @@ import type { PerfumeDTO } from "@/core/application/dto/PerfumeDTO";
 const SECONDS_PER_PERFUME = 13;
 const MIN_PERFUMES_FOR_SPEED = 3;
 
-export function PerfumeMarquee({ perfumes }: { perfumes: PerfumeDTO[] }) {
+export function PerfumeMarquee({ perfumes }: { perfumes: PerfumeSummaryDTO[] }) {
   if (perfumes.length === 0) return null;
   const duration = Math.max(perfumes.length, MIN_PERFUMES_FOR_SPEED) * SECONDS_PER_PERFUME;
 
@@ -22,7 +22,7 @@ export function PerfumeMarquee({ perfumes }: { perfumes: PerfumeDTO[] }) {
         {[false, true].map((repeated) => (
           <ul key={repeated ? "copy" : "original"} aria-hidden={repeated} className="flex shrink-0 items-center">
             {perfumes.map((perfume) => (
-              <li key={perfume.slug} className="flex items-center">
+              <li key={perfume.id} className="flex items-center">
                 <span className="whitespace-nowrap px-8 font-display text-[clamp(26px,3.2vw,40px)] italic text-muted">{perfume.name}</span>
                 <span aria-hidden="true" className="text-[var(--metal)]">
                   ✦

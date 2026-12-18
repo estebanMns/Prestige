@@ -1,7 +1,7 @@
-import type { PerfumeDTO } from "@/core/application/dto/PerfumeDTO";
+import type { PerfumeSummaryDTO } from "@/core/application/dto/PerfumeDTO";
 import { PerfumeImage, glowFor } from "../../common/PerfumeImage";
 
-export function PerfumeCard({ perfume, onOpen, index }: { perfume: PerfumeDTO; onOpen(id: string): void; index: number }) {
+export function PerfumeCard({ perfume, onOpen, index }: { perfume: PerfumeSummaryDTO; onOpen(id: string): void; index: number }) {
   const types = [...new Set(perfume.presentations.map((p) => p.typeLabel))];
   const mls = [...new Set(perfume.presentations.map((p) => p.ml))].sort((a, b) => a - b);
 

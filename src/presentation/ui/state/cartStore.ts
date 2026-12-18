@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { PerfumeDTO, PresentationDTO } from "@/core/application/dto/PerfumeDTO";
+import type { PerfumeSummaryDTO, PresentationDTO } from "@/core/application/dto/PerfumeDTO";
 
 export interface CartLine {
   key: string;
@@ -20,7 +20,7 @@ export interface CartLine {
 
 interface CartState {
   lines: CartLine[];
-  add(perfume: PerfumeDTO, presentation: PresentationDTO, quantity: number): void;
+  add(perfume: PerfumeSummaryDTO, presentation: PresentationDTO, quantity: number): void;
   setQuantity(key: string, quantity: number): void;
   remove(key: string): void;
   clear(): void;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { PerfumeDTO } from "@/core/application/dto/PerfumeDTO";
+import type { PerfumeSummaryDTO } from "@/core/application/dto/PerfumeDTO";
 import { CloseIcon } from "../../common/Icons";
 import { PerfumeImage, glowFor } from "../../common/PerfumeImage";
 import { useToast } from "../../common/Toast";
@@ -10,7 +10,7 @@ import { useCart } from "../../../state/cartStore";
 import { useUi } from "../../../state/uiStore";
 
 /** Ficha del perfume: notas olfativas, elección de presentación y cantidad. */
-export function PerfumeModal({ perfumes }: { perfumes: PerfumeDTO[] }) {
+export function PerfumeModal({ perfumes }: { perfumes: PerfumeSummaryDTO[] }) {
   const { selectedPerfumeId, showPerfume, open } = useUi();
   const add = useCart((s) => s.add);
   const toast = useToast((s) => s.show);
@@ -18,9 +18,20 @@ export function PerfumeModal({ perfumes }: { perfumes: PerfumeDTO[] }) {
   const [selected, setSelected] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
+  // La vitrina no trae descripciones (aligera la página); la ficha la pide al abrirse.
+  const [description, setDescription] = useState("");
+
   useEffect(() => {
     setSelected(Math.max(0, perfume?.presentations.findIndex((p) => p.inStock) ?? 0));
     setQuantity(1);
+    setDescription("");
+    if (!perfume) return;
+    const controller = new AbortController();
+    fetch(`/api/perfumes/${perfume.id}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { data?: { description?: string } } | null) => setDescription(json?.data?.description ?? ""))
+      .catch(() => {});
+    return () => controller.abort();
   }, [perfume]);
 
   useEffect(() => {
@@ -65,7 +76,7 @@ export function PerfumeModal({ perfumes }: { perfumes: PerfumeDTO[] }) {
             </div>
             <h2 className="text-[clamp(32px,4vw,46px)] leading-[1.02]">{perfume.name}</h2>
             <span className="mono text-xs tracking-wide text-muted">{perfume.concentrationLabel}</span>
-            {perfume.description && <p className="m-0 text-muted">{perfume.description}</p>}
+            {description && <p className="m-0 text-muted">{description}</p>}
             <dl className="grid gap-2">
               {(
                 [

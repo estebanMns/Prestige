@@ -44,6 +44,47 @@ export interface PerfumeDTO {
   updatedAt: string;
 }
 
+/**
+ * Versión liviana para la vitrina: lo que necesitan las tarjetas, los filtros y el carrito.
+ * Sin la descripción (la ficha la pide al abrirse), para no mandar miles de textos en cada página.
+ */
+export type PerfumeSummaryDTO = Pick<
+  PerfumeDTO,
+  | "id"
+  | "name"
+  | "house"
+  | "category"
+  | "categoryLabel"
+  | "gender"
+  | "genderLabel"
+  | "concentrationLabel"
+  | "notes"
+  | "presentations"
+  | "imageUrl"
+  | "color"
+  | "featured"
+  | "startingPriceLabel"
+>;
+
+export function toPerfumeSummary(p: PerfumeDTO): PerfumeSummaryDTO {
+  return {
+    id: p.id,
+    name: p.name,
+    house: p.house,
+    category: p.category,
+    categoryLabel: p.categoryLabel,
+    gender: p.gender,
+    genderLabel: p.genderLabel,
+    concentrationLabel: p.concentrationLabel,
+    notes: p.notes,
+    presentations: p.presentations,
+    imageUrl: p.imageUrl,
+    color: p.color,
+    featured: p.featured,
+    startingPriceLabel: p.startingPriceLabel,
+  };
+}
+
 /** Convierte entidades del dominio en DTOs. Responsabilidad única: presentación de datos. */
 export class PerfumePresenter {
   constructor(private readonly storage: FileStorage) {}

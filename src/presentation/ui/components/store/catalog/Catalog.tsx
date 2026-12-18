@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import type { PerfumeDTO } from "@/core/application/dto/PerfumeDTO";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { PerfumeSummaryDTO } from "@/core/application/dto/PerfumeDTO";
 import type { Gender, PerfumeCategory, ProductType } from "@/core/domain/perfume/PerfumeEnums";
 import { SearchIcon } from "../../common/Icons";
 import { useUi } from "../../../state/uiStore";
@@ -23,9 +23,27 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
   );
 }
 
-export function Catalog({ perfumes }: { perfumes: PerfumeDTO[] }) {
+/** Tarjetas por tanda: con miles de perfumes, pintarlas todas de una vez bloquea el navegador. */
+const PAGE_SIZE = 24;
+
+export function Catalog({ perfumes }: { perfumes: PerfumeSummaryDTO[] }) {
   const { filter, setFilter, showPerfume } = useUi();
   const visible = useMemo(() => CatalogFilterService.apply(perfumes, filter), [perfumes, filter]);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const hasMore = visible.length > limit;
+
+  // Al cambiar un filtro se vuelve a la primera tanda.
+  useEffect(() => setLimit(PAGE_SIZE), [filter]);
+
+  // Carga la siguiente tanda cuando el final de la lista se acerca a la pantalla.
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasMore) return;
+    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && setLimit((l) => l + PAGE_SIZE), { rootMargin: "800px 0px" });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, limit]);
 
   return (
     <section className="wrap pb-16 pt-5" id="coleccion">
@@ -75,9 +93,16 @@ export function Catalog({ perfumes }: { perfumes: PerfumeDTO[] }) {
         </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-[22px]">
-          {visible.map((p, i) => (
-            <PerfumeCard key={p.id} perfume={p} index={i} onOpen={showPerfume} />
+          {visible.slice(0, limit).map((p, i) => (
+            <PerfumeCard key={p.id} perfume={p} index={i % PAGE_SIZE} onOpen={showPerfume} />
           ))}
+        </div>
+      )}
+      {hasMore && (
+        <div ref={sentinel} className="mt-10 flex justify-center">
+          <button type="button" className="btn btn-ghost" onClick={() => setLimit((l) => l + PAGE_SIZE)}>
+            Ver más ({visible.length - limit} restantes)
+          </button>
         </div>
       )}
     </section>
