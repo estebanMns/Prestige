@@ -38,13 +38,13 @@ import { JoseAccessTokenService } from "../security/JoseAccessTokenService";
 import { AccessTokenCodec } from "../security/jwt/AccessTokenCodec";
 import { OtplibTotpService } from "../security/OtplibTotpService";
 import { LocalFileStorage } from "../storage/LocalFileStorage";
-import { S3FileStorage } from "../storage/S3FileStorage";
+import { SupabaseFileStorage } from "../storage/SupabaseFileStorage";
 import { CryptoIdGenerator, SystemClock } from "../system/SystemServices";
 
 /**
  * Raíz de composición (inyección de dependencias manual).
  * Es el ÚNICO lugar que conoce las implementaciones concretas: aquí se conectan los puertos
- * del núcleo con PostgreSQL (pg), Argon2, jose, S3, etc. Cada dependencia se crea una sola vez (lazy).
+ * del núcleo con PostgreSQL (pg), Argon2, jose, Supabase Storage, etc. Cada dependencia se crea una sola vez (lazy).
  */
 export class Container {
   static readonly STORE_NAME = "Perfumería Prestige";
@@ -138,8 +138,8 @@ export class Container {
   // ── Almacenamiento e IA ────────────────────────────────────
   get fileStorage(): FileStorage {
     return this.single<FileStorage>("storage", () =>
-      this.config.STORAGE_DRIVER === "s3"
-        ? new S3FileStorage(this.config.S3_BUCKET!, this.config.S3_REGION, this.config.S3_PUBLIC_BASE_URL ?? "")
+      this.config.STORAGE_DRIVER === "supabase"
+        ? new SupabaseFileStorage(this.config.SUPABASE_URL!, this.config.SUPABASE_SERVICE_ROLE_KEY!, this.config.SUPABASE_BUCKET)
         : new LocalFileStorage(),
     );
   }

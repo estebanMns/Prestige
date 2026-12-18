@@ -22,10 +22,10 @@ const schema = z.object({
   LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
   TOTP_ISSUER: z.string().default("Perfumería Prestige"),
 
-  STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
-  S3_BUCKET: z.string().optional(),
-  S3_REGION: z.string().default("us-east-1"),
-  S3_PUBLIC_BASE_URL: z.string().optional(),
+  STORAGE_DRIVER: z.enum(["local", "supabase"]).default("local"),
+  SUPABASE_URL: z.url().optional(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+  SUPABASE_BUCKET: z.string().default("imagenes-prestige"),
 
   XAI_API_KEY: z.string().optional(),
   XAI_MODEL: z.string().default("grok-4.7"),
@@ -45,8 +45,8 @@ export function loadConfig(): AppConfig {
     const details = parsed.error.issues.map((i) => `  • ${i.path.join(".")}: ${i.message}`).join("\n");
     throw new Error(`Configuración inválida. Revisa tu archivo .env:\n${details}`);
   }
-  if (parsed.data.STORAGE_DRIVER === "s3" && !parsed.data.S3_BUCKET) {
-    throw new Error("Configuración inválida: S3_BUCKET es obligatorio cuando STORAGE_DRIVER=s3.");
+  if (parsed.data.STORAGE_DRIVER === "supabase" && (!parsed.data.SUPABASE_URL || !parsed.data.SUPABASE_SERVICE_ROLE_KEY)) {
+    throw new Error("Configuración inválida: SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY son obligatorias cuando STORAGE_DRIVER=supabase.");
   }
   cached = parsed.data;
   return cached;

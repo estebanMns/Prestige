@@ -3,8 +3,7 @@
  * y se registra en la tabla schema_migrations, así que correrlo de nuevo no repite nada.
  *
  * Uso:
- *   npm run db:migrate            → usa DATABASE_URL de .env (desarrollo)
- *   npm run db:migrate:prod       → usa DATABASE_URL de .env.rds (AWS RDS)
+ *   npm run db:migrate            → usa DATABASE_URL de .env (la base de Supabase)
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

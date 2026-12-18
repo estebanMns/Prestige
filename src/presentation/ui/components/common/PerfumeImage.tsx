@@ -1,12 +1,12 @@
-import { BottleIllustration } from "./BottleIllustration";
-
-/** Muestra la foto del perfume o, si no tiene, el frasco ilustrado con su color. */
-export function PerfumeImage({ imageUrl, color, alt, illustrationClass = "w-[46%]" }: { imageUrl: string | null; color: string; alt: string; illustrationClass?: string }) {
-  if (imageUrl) {
-    // eslint-disable-next-line @next/next/no-img-element -- las fotos vienen de S3/CDN con su propio caché
-    return <img src={imageUrl} alt={alt} loading="lazy" className="h-full w-full object-cover" />;
-  }
-  return <BottleIllustration color={color} className={illustrationClass} />;
+/**
+ * Muestra la foto del perfume. Si aún no tiene, no pinta nada: el recuadro conserva su fondo de color.
+ * (Antes dibujaba un frasco ilustrado en SVG; con miles de perfumes sin foto recargaba la página.)
+ * `illustrationClass` se mantiene en la firma por compatibilidad con quienes lo pasan.
+ */
+export function PerfumeImage({ imageUrl, alt }: { imageUrl: string | null; color: string; alt: string; illustrationClass?: string }) {
+  if (!imageUrl) return null;
+  // eslint-disable-next-line @next/next/no-img-element -- las fotos vienen de S3/CDN con su propio caché
+  return <img src={imageUrl} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />;
 }
 
 export function glowFor(hex: string): string {

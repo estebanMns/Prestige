@@ -3,7 +3,6 @@
  *
  * Uso:
  *   npm run db:seed              → usa DATABASE_URL de .env (desarrollo)
- *   npm run db:seed:prod         → usa DATABASE_URL de .env.rds (AWS RDS)
  *
  * Variables:
  *   SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD        primer administrador

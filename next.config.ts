@@ -2,22 +2,21 @@ import type { NextConfig } from "next";
 
 /**
  * Cabeceras de seguridad aplicadas a todas las respuestas.
- * La CSP permite los scripts propios de Next.js, las imágenes del bucket configurado
- * y las conexiones a la API de la propia aplicación.
+ * La CSP permite los scripts propios de Next.js, las fotos de Supabase Storage (img-src),
+ * la subida directa a Supabase con URL firmada (connect-src) y la API de la propia aplicación.
+ * SUPABASE_URL debe estar definida al compilar (en Vercel: Environment Variables).
  */
-const imageHost = process.env.NEXT_PUBLIC_IMAGE_HOST ?? "";
-/** Dominio del bucket al que el navegador sube las fotos con la URL firmada (ej. https://mi-bucket.s3.us-east-1.amazonaws.com). */
-const uploadHost = process.env.NEXT_PUBLIC_UPLOAD_HOST ?? "";
+const supabaseHost = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).origin : "";
 
 const contentSecurityPolicy = [
   "default-src 'self'",
   // wasm-unsafe-eval: solo permite compilar WebAssembly (decodificador del modelo 3D), no eval de JavaScript.
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${imageHost}`.trim(),
+  `img-src 'self' data: blob: ${supabaseHost}`.trim(),
   "font-src 'self' data:",
   // blob: lo usa three.js para leer las texturas embebidas del modelo 3D (el archivo ya viene del mismo origen).
-  `connect-src 'self' blob: ${uploadHost}`.trim(),
+  `connect-src 'self' blob: ${supabaseHost}`.trim(),
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -38,10 +37,14 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ["argon2", "pg"],
   images: {
-    remotePatterns: imageHost ? [new URL(`${imageHost}/**`)] : [],
+    remotePatterns: supabaseHost ? [new URL(`${supabaseHost}/storage/v1/object/public/**`)] : [],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // El modelo 3D pesa ~18 MB: que el navegador lo guarde un día evita descargarlo en cada visita.
+      { source: "/perfume.glb", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+    ];
   },
 };
 
