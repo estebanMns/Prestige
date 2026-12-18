@@ -13,7 +13,8 @@ import { CATALOG_TAG, SETTINGS_TAG } from "./cacheTags";
  */
 const cachedCatalog = unstable_cache(
   async () => (await container().listPerfumes.execute({})).map(toPerfumeSummary),
-  ["store-catalog-summary-v1"],
+  // Cambiar la versión de la clave descarta la copia guardada (útil tras cambios hechos directo en la base).
+  ["store-catalog-summary-v2"],
   { tags: [CATALOG_TAG], revalidate: 3600 },
 );
 

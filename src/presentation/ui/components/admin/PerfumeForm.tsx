@@ -112,7 +112,7 @@ export function PerfumeForm({ perfume }: { perfume?: PerfumeDTO }) {
       if (perfume) await api.put(`/api/admin/perfumes/${perfume.id}`, draft);
       else await api.post("/api/admin/perfumes", draft);
       toast(perfume ? "Cambios guardados" : `Publicado: ${form.name}`);
-      router.push("/admin");
+      router.push("/admin/perfumes");
       router.refresh();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.");
@@ -208,7 +208,7 @@ export function PerfumeForm({ perfume }: { perfume?: PerfumeDTO }) {
           <button type="submit" className="btn" disabled={saving}>
             {saving ? "Guardando…" : perfume ? "Guardar cambios" : "Publicar perfume"}
           </button>
-          <button type="button" className="btn btn-ghost" onClick={() => router.push("/admin")}>
+          <button type="button" className="btn btn-ghost" onClick={() => router.push("/admin/perfumes")}>
             Cancelar
           </button>
         </div>

@@ -181,6 +181,82 @@ textarea.input { resize: vertical; min-height: 90px; }
   background: var(--fg); color: var(--ink); padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; animation: pop 0.3s;
 }
 
+/* ── Panel de administración ──────────────────────────────
+ * Paleta propia del panel (plantilla de Figma «Panel administrativo»): siempre clara, con tipografía Inter.
+ * Redefine los mismos tokens que usa la tienda solo dentro de .admin, así los formularios existentes
+ * (nuevo perfume, ajustes, seguridad) toman el estilo del panel sin cambiar su código ni el de la tienda.
+ */
+.admin {
+  --ink: #f6f5f3;
+  --ink-2: #ffffff;
+  --ink-3: #f5f3f0;
+  --ink-rgb: 246, 245, 243;
+  --line: #e8e4df;
+  --line-strong: #d6d1ca;
+  --accent: #b92221;
+  --accent-deep: #961b1a;
+  --accent-rgb: 185, 34, 33;
+  --accent-hover: #a11d1c;
+  --on-accent: #ffffff;
+  --second: #c87059;
+  --fg: #171715;
+  --muted: #605d58;
+  --ok: #196144;
+  --bad: #b92221;
+  --metal: #8c7164;
+  --pedestal: #f5f3f0;
+  /* Estados (fondo / texto) y barra lateral */
+  --adm-red-bg: #fbe8e6;
+  --adm-amber-bg: #f9edde;
+  --adm-amber: #875019;
+  --adm-blue-bg: #e9f1f6;
+  --adm-blue: #305b75;
+  --adm-green-bg: #eaf5ee;
+  --adm-green: #196144;
+  --adm-row-head: #faf9f7;
+  --adm-side: #171715;
+  --adm-side-line: #383532;
+  --adm-side-text: #e1deda;
+  --adm-side-muted: #aaa6a0;
+  --adm-side-icon: #b7b4ae;
+  --adm-side-active-bg: #38231f;
+  --adm-side-active: #ff9d8c;
+  --adm-side-active-icon: #ff826f;
+  --adm-side-badge: #3b3733;
+  --adm-side-badge-text: #e9e3dd;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+  min-height: 100dvh;
+  background: var(--ink);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+.admin h1, .admin h2, .admin h3 { font-family: var(--font-sans); font-weight: 800; letter-spacing: -0.02em; }
+.admin .eyebrow { font-family: var(--font-sans); font-weight: 700; font-size: 11px; letter-spacing: 1.4px; }
+.admin .btn { border-radius: 8px; padding: 10px 14px; font-size: 13px; letter-spacing: 0; gap: 8px; }
+.admin .btn:hover { box-shadow: none; }
+.admin .btn-sm { padding: 7px 12px; font-size: 12.5px; }
+.admin .input { background: #ffffff; border-color: var(--line); border-radius: 8px; }
+.admin .field > label, .admin .field > .label { font-family: var(--font-sans); font-weight: 600; font-size: 11px; letter-spacing: 0.06em; }
+.admin .toast { border-radius: 8px; }
+
+/* Icono del menú lateral: usa el SVG de la plantilla como máscara para poder cambiar su color (activo / inactivo). */
+.adm-icon {
+  display: inline-block; flex: none; width: var(--size, 18px); height: var(--size, 18px); background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+}
+.adm-card { background: var(--ink-2); border: 1px solid var(--line); border-radius: 12px; }
+.adm-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 15px;
+  font-size: 11px; line-height: 15px; font-weight: 600; white-space: nowrap;
+}
+.adm-pill-dot::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.adm-pill-red { background: var(--adm-red-bg); color: var(--accent); }
+.adm-pill-amber { background: var(--adm-amber-bg); color: var(--adm-amber); }
+.adm-pill-blue { background: var(--adm-blue-bg); color: var(--adm-blue); }
+.adm-pill-green { background: var(--adm-green-bg); color: var(--adm-green); }
+
 /* ── Animaciones ──────────────────────────────────────── */
 @keyframes fade { from { opacity: 0; } }
 @keyframes slide { from { transform: translateX(40px); opacity: 0; } }
