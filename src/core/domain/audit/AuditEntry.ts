@@ -3,6 +3,7 @@ export type AuditAction =
   | "perfume.updated"
   | "perfume.deleted"
   | "settings.updated"
+  | "order.status_changed"
   | "auth.login"
   | "auth.login_failed"
   | "auth.locked"

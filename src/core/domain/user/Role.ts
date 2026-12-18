@@ -15,6 +15,8 @@ export enum Permission {
   ImageUpload = "image:upload",
   SettingsUpdate = "settings:update",
   AuditRead = "audit:read",
+  OrderRead = "order:read",
+  OrderUpdate = "order:update",
 }
 
 /**
@@ -26,7 +28,8 @@ export class RolePolicy {
     PROPIETARIO: new Set(Object.values(Permission)),
     // El administrador gestiona el catálogo y los pedidos, pero no los datos de contacto de la tienda.
     ADMIN: new Set(Object.values(Permission).filter((p) => p !== Permission.SettingsUpdate)),
-    ASESOR: new Set([Permission.PerfumeCreate, Permission.PerfumeUpdate, Permission.ImageUpload]),
+    // El asesor atiende los pedidos de WhatsApp: puede verlos y confirmar pagos y envíos.
+    ASESOR: new Set([Permission.PerfumeCreate, Permission.PerfumeUpdate, Permission.ImageUpload, Permission.OrderRead, Permission.OrderUpdate]),
   };
 
   static allows(role: Role, permission: Permission): boolean {

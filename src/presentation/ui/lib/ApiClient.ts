@@ -30,6 +30,9 @@ export class ApiClient {
   async put<T>(url: string, body: unknown): Promise<T> {
     return this.request<T>(url, { method: "PUT", body: JSON.stringify(body) });
   }
+  async patch<T>(url: string, body: unknown): Promise<T> {
+    return this.request<T>(url, { method: "PATCH", body: JSON.stringify(body) });
+  }
   async delete(url: string): Promise<void> {
     await this.request<void>(url, { method: "DELETE" });
   }

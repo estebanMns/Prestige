@@ -1,6 +1,7 @@
 import Link from "next/link";
+import type { OrderDTO } from "@/core/application/dto/OrderDTO";
 import type { PerfumeDTO } from "@/core/application/dto/PerfumeDTO";
-import { formatCount, formatShare, formatShortDate, perfumeStatus, type Tone, type WeeklyPoint } from "@/presentation/ui/lib/adminDashboard";
+import { ORDER_STATUS_TONES, formatCount, formatShare, formatShortDate, perfumeStatus, type Tone, type WeeklyPoint } from "@/presentation/ui/lib/adminDashboard";
 import { AdminIcon, type AdminIconName } from "../AdminIcon";
 
 /* Piezas del resumen del panel (plantilla de Figma «Resumen de operaciones»), con datos reales del catálogo. */
@@ -42,7 +43,7 @@ export function KpiCard({
   iconTone,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   detail: React.ReactNode;
   icon: AdminIconName;
   iconTone: keyof typeof ICON_BG;
@@ -55,7 +56,7 @@ export function KpiCard({
           <AdminIcon name={icon} size={17} />
         </span>
       </div>
-      <p className="m-0 text-[32px] font-extrabold leading-[43px] tracking-[-1px] text-fg">{formatCount(value)}</p>
+      <p className="m-0 text-[32px] font-extrabold leading-[43px] tracking-[-1px] text-fg">{typeof value === "number" ? formatCount(value) : value}</p>
       <div className="flex items-center gap-1.5 text-xs leading-4 text-muted">{detail}</div>
     </div>
   );
@@ -88,7 +89,7 @@ export function WeeklyChart({ points }: { points: WeeklyPoint[] }) {
   const total = points.reduce((s, p) => s + p.count, 0);
 
   return (
-    <div className="flex w-full gap-2" role="img" aria-label={`Perfumes actualizados por semana: ${points.map((p) => `${p.label}, ${p.count}`).join("; ")}`}>
+    <div className="flex w-full gap-2" role="img" aria-label={`Por semana: ${points.map((p) => `${p.label}, ${p.count}`).join("; ")}`}>
       <div className="flex h-[150px] w-7 flex-none flex-col justify-between text-right text-[11px] font-medium leading-[15px] text-muted">
         {ticks.map((t) => (
           <span key={t}>{formatCount(Math.round(t))}</span>
@@ -124,7 +125,7 @@ export function WeeklyChart({ points }: { points: WeeklyPoint[] }) {
               />
             ))}
           {total === 0 && (
-            <p className="absolute inset-0 m-0 grid place-items-center text-[13px] text-muted">Sin cambios en las últimas semanas.</p>
+            <p className="absolute inset-0 m-0 grid place-items-center text-[13px] text-muted">Sin datos en las últimas semanas.</p>
           )}
         </div>
         <div className="flex justify-between px-3 text-[11px] font-medium leading-[15px] text-muted">
@@ -137,14 +138,14 @@ export function WeeklyChart({ points }: { points: WeeklyPoint[] }) {
   );
 }
 
-export function ChartCard({ points }: { points: WeeklyPoint[] }) {
+export function ChartCard({ points, title, subtitle, legend }: { points: WeeklyPoint[]; title: string; subtitle: string; legend: string }) {
   return (
     <section className="adm-card flex min-w-0 flex-col gap-3.5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ModuleTitle title="Actividad del catálogo" subtitle="Perfumes creados o editados por semana" />
+        <ModuleTitle title={title} subtitle={subtitle} />
         <span className="flex items-center gap-[7px] text-xs font-medium leading-4 text-muted">
           <AdminIcon name="legend-dot" size={8} />
-          Actualizados
+          {legend}
         </span>
       </div>
       <WeeklyChart points={points} />
@@ -176,56 +177,62 @@ export function FamilyCard({ families, total }: { families: { key: string; label
 }
 
 const fullDate = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeZone: "America/Bogota" });
-const COLS = "grid grid-cols-[96px_minmax(140px,1fr)_minmax(160px,1.2fr)_146px_70px_20px] items-center gap-2 px-5";
+const COLS = "grid grid-cols-[88px_minmax(130px,1fr)_minmax(170px,1.3fr)_146px_64px_20px] items-center gap-2 px-5";
 
-export function RecentCard({ perfumes }: { perfumes: PerfumeDTO[] }) {
+/** Pedidos recientes (plantilla de Figma «Cotizaciones recientes»). */
+export function RecentOrdersCard({ orders }: { orders: OrderDTO[] }) {
   return (
     <section className="adm-card flex min-w-0 flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-3 px-5 py-4">
-        <ModuleTitle title="Últimos cambios" subtitle="Perfumes editados más recientemente" />
-        <MoreLink href="/admin/perfumes">Ver todos</MoreLink>
+        <ModuleTitle title="Pedidos recientes" subtitle="Últimos pedidos enviados por WhatsApp" />
+        <MoreLink href="/admin/pedidos">Ver todos</MoreLink>
       </div>
-      <div className="overflow-x-auto">
-        <div className="min-w-[640px]">
-          <div className={`${COLS} bg-[var(--adm-row-head)] py-2 text-[11px] font-semibold leading-[15px] text-muted`}>
-            <span>Casa</span>
-            <span>Perfume</span>
-            <span>Familia y presentaciones</span>
-            <span>Estado</span>
-            <span>Fecha</span>
-            <span />
+      {orders.length === 0 ? (
+        <p className="m-0 border-t border-line px-5 py-6 text-[13px] text-muted">
+          Aún no hay pedidos. Aparecerán aquí en cuanto un cliente envíe su pedido desde la tienda.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <div className="min-w-[640px]">
+            <div className={`${COLS} bg-[var(--adm-row-head)] py-2 text-[11px] font-semibold leading-[15px] text-muted`}>
+              <span>Pedido</span>
+              <span>Cliente</span>
+              <span>Productos</span>
+              <span>Estado</span>
+              <span>Fecha</span>
+              <span />
+            </div>
+            {orders.map((o) => <OrderRow key={o.id} order={o} />)}
           </div>
-          {perfumes.map((p) => {
-            const status = perfumeStatus(p);
-            return (
-              <Link
-                key={p.id}
-                href={`/admin/perfumes/${p.id}`}
-                className={`${COLS} border-t border-line py-[11px] text-fg no-underline transition-colors hover:bg-[var(--adm-row-head)]`}
-              >
-                <span className="truncate text-xs font-semibold leading-4 text-accent">{p.house}</span>
-                <span className="truncate text-[13px] font-medium leading-[18px]">{p.name}</span>
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="truncate text-xs font-semibold leading-4">
-                    {p.categoryLabel} · {p.genderLabel}
-                  </span>
-                  <span className="truncate text-[11px] leading-[15px] text-muted">
-                    {p.concentrationLabel} · {p.presentations.length} presentación{p.presentations.length === 1 ? "" : "es"}
-                  </span>
-                </span>
-                <span>
-                  <StatusPill tone={status.tone} label={status.label} dot />
-                </span>
-                <span className="text-xs leading-4 text-muted" title={fullDate.format(new Date(p.updatedAt))}>
-                  {formatShortDate(new Date(p.updatedAt))}
-                </span>
-                <AdminIcon name="row-chev" size={14} />
-              </Link>
-            );
-          })}
         </div>
-      </div>
+      )}
     </section>
+  );
+}
+
+function OrderRow({ order: o }: { order: OrderDTO }) {
+  const first = o.lines[0];
+  return (
+    <Link href={`/admin/pedidos/${o.id}`} className={`${COLS} border-t border-line py-[11px] text-fg no-underline transition-colors hover:bg-[var(--adm-row-head)]`}>
+      <span className="truncate text-xs font-semibold leading-4 text-accent">{o.reference}</span>
+      <span className="truncate text-[13px] font-medium leading-[18px]">{o.customer.name}</span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="truncate text-xs font-semibold leading-4">
+          {first ? `${first.perfumeName} · ${first.ml} ml` : "Sin productos"}
+          {o.lines.length > 1 && <span className="font-normal text-muted"> y {o.lines.length - 1} más</span>}
+        </span>
+        <span className="truncate text-[11px] leading-[15px] text-muted">
+          {o.itemCount} unidad{o.itemCount === 1 ? "" : "es"} · {o.totalLabel}
+        </span>
+      </span>
+      <span>
+        <StatusPill tone={ORDER_STATUS_TONES[o.status]} label={o.statusLabel} dot />
+      </span>
+      <span className="text-xs leading-4 text-muted" title={fullDate.format(new Date(o.createdAt))}>
+        {formatShortDate(new Date(o.createdAt))}
+      </span>
+      <AdminIcon name="row-chev" size={14} />
+    </Link>
   );
 }
 
@@ -279,7 +286,7 @@ export function DataNote({ now }: { now: Date }) {
     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium leading-[15px] text-muted">
       <span className="flex items-center gap-1.5">
         <AdminIcon name="info" size={13} />
-        Datos del catálogo en tiempo real · {fullDate.format(now)}
+        Datos en tiempo real · {fullDate.format(now)}
       </span>
       <span>PRESTIGE / Administración</span>
     </div>

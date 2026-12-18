@@ -4,6 +4,8 @@
  */
 import type {
   AuditLogRepository,
+  OrderRecord,
+  OrderRepository,
   PerfumeFilter,
   PerfumeRepository,
   RefreshTokenRepository,
@@ -23,6 +25,8 @@ import type {
 } from "@/core/application/ports/services";
 import type { AuditEntry } from "@/core/domain/audit/AuditEntry";
 import type { RefreshToken } from "@/core/domain/auth/RefreshToken";
+import type { Order } from "@/core/domain/order/Order";
+import type { OrderStatus } from "@/core/domain/order/OrderStatus";
 import type { Perfume } from "@/core/domain/perfume/Perfume";
 import { StoreSettings } from "@/core/domain/settings/StoreSettings";
 import type { User } from "@/core/domain/user/User";
@@ -109,6 +113,42 @@ export class InMemoryAudit implements AuditLogRepository {
   }
   async latest(limit: number) {
     return this.entries.slice(-limit).reverse();
+  }
+}
+
+export class InMemoryOrders implements OrderRepository {
+  readonly items = new Map<string, OrderRecord>();
+  async create(id: string, order: Order, at: Date) {
+    this.items.set(id, {
+      id,
+      reference: order.reference,
+      status: "NUEVO",
+      customer: { ...order.customer, phone: order.customer.phone.digits },
+      paymentMethod: order.paymentMethod,
+      notes: order.notes,
+      totalCop: order.total().amount,
+      lines: order.lines.map((l) => ({
+        perfumeId: l.perfumeId ?? null,
+        perfumeName: l.perfumeName,
+        house: l.house,
+        ml: l.ml,
+        type: l.type,
+        unitPriceCop: l.unitPrice.amount,
+        quantity: l.quantity,
+      })),
+      createdAt: at,
+      updatedAt: at,
+    });
+  }
+  async latest(limit: number) {
+    return [...this.items.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit);
+  }
+  async findById(id: string) {
+    return this.items.get(id) ?? null;
+  }
+  async updateStatus(id: string, status: OrderStatus, at: Date) {
+    const o = this.items.get(id);
+    if (o) this.items.set(id, { ...o, status, updatedAt: at });
   }
 }
 

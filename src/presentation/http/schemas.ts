@@ -91,3 +91,5 @@ export const chatSchema = z.object({
     .min(1)
     .max(30),
 });
+
+export const orderStatusSchema = z.object({ status: z.string().trim().min(1).max(30) });

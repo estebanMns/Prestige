@@ -3,8 +3,8 @@ import { PRODUCT_TYPES } from "../../../domain/perfume/PerfumeEnums";
 import { ValidationError } from "../../../domain/shared/DomainError";
 import { Guard } from "../../../domain/shared/Guard";
 import { PhoneNumber } from "../../../domain/shared/PhoneNumber";
-import type { PerfumeRepository, StoreSettingsRepository } from "../../ports/repositories";
-import type { IdGenerator } from "../../ports/services";
+import type { OrderRepository, PerfumeRepository, StoreSettingsRepository } from "../../ports/repositories";
+import type { Clock, IdGenerator } from "../../ports/services";
 import type { UseCase } from "../../ports/UseCase";
 import type { WhatsAppOrderMessage } from "../../services/WhatsAppOrderMessage";
 
@@ -26,7 +26,8 @@ export interface PlacedOrderDTO {
 
 /**
  * Arma el pedido con los precios vigentes del catálogo (lo que envía el navegador solo indica
- * qué producto y cuántas unidades) y devuelve el mensaje listo para WhatsApp.
+ * qué producto y cuántas unidades), lo guarda para el panel y devuelve el mensaje listo para WhatsApp.
+ * Si no se puede guardar, el pedido falla: así ningún pedido llega por WhatsApp sin quedar en el panel.
  */
 export class PlaceOrderUseCase implements UseCase<PlaceOrderInput, PlacedOrderDTO> {
   constructor(
@@ -34,6 +35,8 @@ export class PlaceOrderUseCase implements UseCase<PlaceOrderInput, PlacedOrderDT
     private readonly settings: StoreSettingsRepository,
     private readonly ids: IdGenerator,
     private readonly message: WhatsAppOrderMessage,
+    private readonly orders: OrderRepository,
+    private readonly clock: Clock,
   ) {}
 
   async execute(input: PlaceOrderInput): Promise<PlacedOrderDTO> {
@@ -49,7 +52,7 @@ export class PlaceOrderUseCase implements UseCase<PlaceOrderInput, PlacedOrderDT
       if (!presentation || !presentation.inStock) {
         throw new ValidationError(`${perfume.name} de ${item.ml} ml ya no está disponible.`, "items");
       }
-      return { perfumeName: perfume.name, house: perfume.house, ml: presentation.ml, type, unitPrice: presentation.price, quantity: item.quantity };
+      return { perfumeId: perfume.id, perfumeName: perfume.name, house: perfume.house, ml: presentation.ml, type, unitPrice: presentation.price, quantity: item.quantity };
     });
 
     const order = Order.place({
@@ -66,6 +69,8 @@ export class PlaceOrderUseCase implements UseCase<PlaceOrderInput, PlacedOrderDT
       paymentMethod: input.paymentMethod,
       notes: input.notes,
     });
+
+    await this.orders.create(this.ids.uuid(), order, this.clock.now());
 
     const { whatsapp } = await this.settings.get();
     return {

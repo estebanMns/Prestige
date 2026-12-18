@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Permission } from "@/core/domain/user/Role";
 import { container } from "@/infrastructure/di/Container";
-import { loadAdminPerfumes } from "@/presentation/server/adminData";
+import { loadAdminOrders, loadAdminPerfumes } from "@/presentation/server/adminData";
 import { requireActor } from "@/presentation/server/session";
 import { AdminSidebar, type AdminNavGroup } from "@/presentation/ui/components/admin/AdminSidebar";
 import { AdminTopbar } from "@/presentation/ui/components/admin/AdminTopbar";
@@ -23,7 +23,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const user = await container().currentUser.execute({ actor }).catch(() => null);
   if (!user) redirect("/admin/login");
 
-  const perfumes = await loadAdminPerfumes();
+  const [perfumes, orders] = await Promise.all([loadAdminPerfumes(), loadAdminOrders()]);
+  const pendingOrders = orders?.filter((o) => o.status === "NUEVO").length ?? 0;
   const alerts = perfumes.filter((p) => perfumeStatus(p).health !== "DISPONIBLE").length;
 
   const groups: AdminNavGroup[] = [
@@ -31,9 +32,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       title: "Operación",
       links: [
         { href: "/admin", label: "Resumen", icon: "nav-grid" },
+        ...(orders ? [{ href: "/admin/pedidos", label: "Pedidos", icon: "nav-file" as const, badge: pendingOrders }] : []),
         { href: "/admin/perfumes", label: "Perfumes", icon: "nav-box" },
         { href: "/admin/perfumes?alertas=1", label: "Inventario", icon: "nav-layers", badge: alerts },
-        { href: "/admin/perfumes/nuevo", label: "Nuevo perfume", icon: "nav-file" },
+        { href: "/admin/perfumes/nuevo", label: "Nuevo perfume", icon: "nav-tag" },
       ],
     },
     {

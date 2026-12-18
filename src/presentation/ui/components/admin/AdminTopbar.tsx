@@ -11,6 +11,8 @@ function sectionName(pathname: string, params: URLSearchParams): string {
   if (pathname === "/admin/perfumes") return params.get("alertas") === "1" ? "Inventario" : "Perfumes";
   if (pathname === "/admin/perfumes/nuevo") return "Nuevo perfume";
   if (pathname.startsWith("/admin/perfumes/")) return "Editar perfume";
+  if (pathname === "/admin/pedidos") return "Pedidos";
+  if (pathname.startsWith("/admin/pedidos/")) return "Detalle del pedido";
   if (pathname === "/admin/ajustes") return "Datos de la tienda";
   if (pathname === "/admin/seguridad") return "Seguridad";
   return "Panel";

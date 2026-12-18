@@ -3,12 +3,13 @@ import { PerfumePresenter } from "@/core/application/dto/PerfumeDTO";
 import { AuthorizationService } from "@/core/application/services/AuthorizationService";
 import { WhatsAppOrderMessage } from "@/core/application/services/WhatsAppOrderMessage";
 import { PlaceOrderUseCase } from "@/core/application/use-cases/orders/PlaceOrderUseCase";
+import { ListOrdersUseCase, UpdateOrderStatusUseCase } from "@/core/application/use-cases/orders/ManageOrdersUseCases";
 import { CreatePerfumeUseCase, DeletePerfumeUseCase } from "@/core/application/use-cases/perfumes/ManagePerfumeUseCases";
 import { RequestImageUploadUseCase } from "@/core/application/use-cases/perfumes/RequestImageUploadUseCase";
 import type { Actor } from "@/core/domain/auth/Actor";
 import { ForbiddenError, UnauthenticatedError, ValidationError } from "@/core/domain/shared/DomainError";
 import { StoreSettings } from "@/core/domain/settings/StoreSettings";
-import { FakeStorage, FixedClock, InMemoryAudit, InMemoryPerfumes, InMemorySettings, SequentialIds } from "../fakes/InMemory";
+import { FakeStorage, FixedClock, InMemoryAudit, InMemoryOrders, InMemoryPerfumes, InMemorySettings, SequentialIds } from "../fakes/InMemory";
 import { draft, perfume } from "../fakes/builders";
 
 const admin: Actor = { userId: "u-admin", email: "a@p.co", role: "ADMIN", sessionId: "s-admin" };
@@ -69,7 +70,8 @@ describe("PlaceOrderUseCase", () => {
     const p = perfume();
     await d.perfumes.save(p);
     const settings = new InMemorySettings(StoreSettings.create({ ...StoreSettings.empty().toJSON(), whatsapp: "573009998877" }));
-    return { useCase: new PlaceOrderUseCase(d.perfumes, settings, d.ids, new WhatsAppOrderMessage("Perfumería Prestige")), perfumeId: p.id };
+    const orders = new InMemoryOrders();
+    return { useCase: new PlaceOrderUseCase(d.perfumes, settings, d.ids, new WhatsAppOrderMessage("Perfumería Prestige"), orders, d.clock), perfumeId: p.id, orders, d };
   }
 
   it("usa los precios del catálogo y arma el enlace de WhatsApp con el total", async () => {
@@ -102,5 +104,55 @@ describe("PlaceOrderUseCase", () => {
     await expect(
       useCase.execute({ items: [{ perfumeId, ml: 100, type: "ORIGINAL", quantity: 1 }], customer: { ...customer, address: " " }, paymentMethod: "TRANSFERENCIA", notes: "" }),
     ).rejects.toThrow(/dirección/);
+  });
+});
+
+describe("Pedidos en el panel", () => {
+  const customer = { name: "Ana Pérez", phone: "300 123 4567", documentId: "1085", city: "Pasto", address: "Calle 18 # 25-40", neighborhood: "Centro" };
+
+  async function placed() {
+    const d = deps();
+    const p = perfume();
+    await d.perfumes.save(p);
+    const orders = new InMemoryOrders();
+    const place = new PlaceOrderUseCase(d.perfumes, new InMemorySettings(), d.ids, new WhatsAppOrderMessage("Perfumería Prestige"), orders, d.clock);
+    await place.execute({ items: [{ perfumeId: p.id, ml: 100, type: "ORIGINAL", quantity: 2 }], customer, paymentMethod: "NEQUI_DAVIPLATA", notes: "" });
+    const id = [...orders.items.keys()][0]!;
+    return { d, orders, id, perfumeId: p.id };
+  }
+
+  it("guarda el pedido con el perfume, los precios del catálogo y el estado inicial", async () => {
+    const { orders, id, perfumeId } = await placed();
+    const saved = orders.items.get(id)!;
+    expect(saved.status).toBe("NUEVO");
+    expect(saved.totalCop).toBe(620000 * 2);
+    expect(saved.customer.phone).toBe("573001234567");
+    expect(saved.lines[0]).toMatchObject({ perfumeId, quantity: 2, unitPriceCop: 620000 });
+  });
+
+  it("solo usuarios del panel pueden ver pedidos", async () => {
+    const { d, orders } = await placed();
+    const list = new ListOrdersUseCase(orders, d.authz);
+    await expect(list.execute({ actor: null })).rejects.toThrow(UnauthenticatedError);
+    const [order] = await list.execute({ actor: asesor });
+    expect(order).toMatchObject({ statusLabel: "Por confirmar pago", paymentMethodLabel: "Nequi / Daviplata", itemCount: 2, paid: false });
+    expect(order?.customer.phoneLabel).toBe("+57 300 123 4567");
+  });
+
+  it("confirma el pago y envía en orden, y deja auditoría", async () => {
+    const { d, orders, id } = await placed();
+    const update = new UpdateOrderStatusUseCase(orders, d.authz, d.audit, d.clock);
+    const paid = await update.execute({ actor: asesor, id, status: "PAGO_CONFIRMADO" });
+    expect(paid).toMatchObject({ status: "PAGO_CONFIRMADO", paid: true, nextStatuses: ["ENVIADO", "CANCELADO"] });
+    expect(d.audit.entries.at(-1)).toMatchObject({ action: "order.status_changed", entityId: id, details: { from: "NUEVO", to: "PAGO_CONFIRMADO" } });
+    await expect(update.execute({ actor: asesor, id, status: "NUEVO" })).rejects.toThrow(ValidationError);
+    await expect(update.execute({ actor: asesor, id, status: "INVENTADO" })).rejects.toThrow(ValidationError);
+  });
+
+  it("un pedido entregado ya no cambia", async () => {
+    const { d, orders, id } = await placed();
+    const update = new UpdateOrderStatusUseCase(orders, d.authz, d.audit, d.clock);
+    for (const status of ["PAGO_CONFIRMADO", "ENVIADO", "ENTREGADO"]) await update.execute({ actor: admin, id, status });
+    await expect(update.execute({ actor: admin, id, status: "CANCELADO" })).rejects.toThrow(/no puede pasar/);
   });
 });

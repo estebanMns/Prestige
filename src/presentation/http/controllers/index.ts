@@ -4,6 +4,7 @@ import { RequestContext } from "../RequestContext";
 import { AdminController } from "./AdminController";
 import { AuthController } from "./AuthController";
 import { CatalogController } from "./CatalogController";
+import { OrdersController } from "./OrdersController";
 import { StorefrontController } from "./StorefrontController";
 
 /**
@@ -11,7 +12,7 @@ import { StorefrontController } from "./StorefrontController";
  * Las rutas de /app/api solo importan desde aquí.
  */
 class Controllers {
-  private cache: { auth?: AuthController; catalog?: CatalogController; admin?: AdminController; storefront?: StorefrontController } = {};
+  private cache: { auth?: AuthController; catalog?: CatalogController; admin?: AdminController; storefront?: StorefrontController; orders?: OrdersController } = {};
 
   private get context() {
     const c = container();
@@ -50,6 +51,11 @@ class Controllers {
       c.listAuditLog,
       c.localFileStorage,
     ));
+  }
+
+  get orders(): OrdersController {
+    const c = container();
+    return (this.cache.orders ??= new OrdersController(this.context, c.updateOrderStatus));
   }
 
   get storefront(): StorefrontController {

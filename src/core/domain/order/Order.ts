@@ -12,6 +12,8 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 };
 
 export interface OrderLine {
+  /** Perfume del catálogo (para enlazarlo desde el panel). */
+  perfumeId?: string;
   perfumeName: string;
   house: string;
   ml: number;
@@ -30,8 +32,8 @@ export interface Customer {
 }
 
 /**
- * Pedido armado por el cliente. No se persiste: se convierte en un mensaje de WhatsApp
- * que recibe un asesor. Los precios de cada línea vienen del catálogo, nunca del navegador.
+ * Pedido armado por el cliente. Se guarda para el panel (donde un asesor confirma el pago y el envío)
+ * y se convierte en un mensaje de WhatsApp. Los precios de cada línea vienen del catálogo, nunca del navegador.
  */
 export class Order {
   static readonly MAX_QUANTITY_PER_LINE = 20;

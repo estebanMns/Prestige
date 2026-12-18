@@ -13,6 +13,7 @@ import { RefreshSessionUseCase } from "@/core/application/use-cases/auth/Refresh
 import { BeginTotpSetupUseCase, ConfirmTotpSetupUseCase } from "@/core/application/use-cases/auth/TotpSetupUseCases";
 import { AskAssistantUseCase } from "@/core/application/use-cases/chat/AskAssistantUseCase";
 import { PlaceOrderUseCase } from "@/core/application/use-cases/orders/PlaceOrderUseCase";
+import { GetOrderUseCase, ListOrdersUseCase, UpdateOrderStatusUseCase } from "@/core/application/use-cases/orders/ManageOrdersUseCases";
 import { GetPerfumeUseCase, ListPerfumesUseCase } from "@/core/application/use-cases/perfumes/CatalogQueries";
 import {
   CreatePerfumeUseCase,
@@ -26,6 +27,7 @@ import { GrokChatAssistant } from "../ai/GrokChatAssistant";
 import { KeywordChatAssistant } from "../ai/KeywordChatAssistant";
 import { loadConfig, type AppConfig } from "../config/AppConfig";
 import { PgAuditLogRepository } from "../persistence/postgres/PgAuditLogRepository";
+import { PgOrderRepository } from "../persistence/postgres/PgOrderRepository";
 import { getPool } from "../persistence/postgres/PostgresClientProvider";
 import { PgPerfumeRepository } from "../persistence/postgres/PgPerfumeRepository";
 import { PgRefreshTokenRepository } from "../persistence/postgres/PgRefreshTokenRepository";
@@ -81,6 +83,9 @@ export class Container {
   }
   get auditRepository() {
     return this.single("auditRepo", () => new PgAuditLogRepository(this.db));
+  }
+  get orderRepository() {
+    return this.single("orderRepo", () => new PgOrderRepository(this.db));
   }
   get settingsRepository() {
     return this.single("settingsRepo", () => new PgStoreSettingsRepository(this.db));
@@ -233,7 +238,7 @@ export class Container {
   get placeOrder() {
     return this.single(
       "placeOrder",
-      () => new PlaceOrderUseCase(this.perfumeRepository, this.settingsRepository, this.ids, new WhatsAppOrderMessage(Container.STORE_NAME)),
+      () => new PlaceOrderUseCase(this.perfumeRepository, this.settingsRepository, this.ids, new WhatsAppOrderMessage(Container.STORE_NAME), this.orderRepository, this.clock),
     );
   }
   get getStoreSettings() {
@@ -250,6 +255,15 @@ export class Container {
       "askAssistant",
       () => new AskAssistantUseCase(this.listPerfumes, this.chatAssistant, this.chatRateLimiter, Container.STORE_NAME),
     );
+  }
+  get listOrders() {
+    return this.single("listOrders", () => new ListOrdersUseCase(this.orderRepository, this.authorization));
+  }
+  get getOrder() {
+    return this.single("getOrder", () => new GetOrderUseCase(this.orderRepository, this.authorization));
+  }
+  get updateOrderStatus() {
+    return this.single("updateOrderStatus", () => new UpdateOrderStatusUseCase(this.orderRepository, this.authorization, this.auditRepository, this.clock));
   }
   get listAuditLog() {
     return this.single("auditLog", () => new ListAuditLogUseCase(this.auditRepository, this.authorization));

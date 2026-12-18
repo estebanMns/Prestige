@@ -4,6 +4,9 @@ import type { User } from "../../domain/user/User";
 import type { RefreshToken } from "../../domain/auth/RefreshToken";
 import type { AuditEntry } from "../../domain/audit/AuditEntry";
 import type { StoreSettings } from "../../domain/settings/StoreSettings";
+import type { Order } from "../../domain/order/Order";
+import type { OrderStatus } from "../../domain/order/OrderStatus";
+import type { PaymentMethod } from "../../domain/order/Order";
 
 /*
  * Puertos de persistencia (interfaces). El núcleo depende de estas abstracciones;
@@ -50,4 +53,26 @@ export interface AuditLogRepository {
 export interface StoreSettingsRepository {
   get(): Promise<StoreSettings>;
   save(settings: StoreSettings): Promise<void>;
+}
+
+/** Pedido tal como queda guardado (modelo de lectura para el panel). */
+export interface OrderRecord {
+  id: string;
+  reference: string;
+  status: OrderStatus;
+  customer: { name: string; phone: string; documentId: string; city: string; address: string; neighborhood: string };
+  paymentMethod: PaymentMethod;
+  notes: string;
+  totalCop: number;
+  lines: { perfumeId: string | null; perfumeName: string; house: string; ml: number; type: ProductType; unitPriceCop: number; quantity: number }[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface OrderRepository {
+  create(id: string, order: Order, at: Date): Promise<void>;
+  /** Los pedidos más recientes primero. */
+  latest(limit: number): Promise<OrderRecord[]>;
+  findById(id: string): Promise<OrderRecord | null>;
+  updateStatus(id: string, status: OrderStatus, at: Date): Promise<void>;
 }
